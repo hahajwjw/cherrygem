@@ -160,18 +160,25 @@ function gameLoop(currentTime){
     let gemRect = gem.el.getBoundingClientRect();
 
     let padding = 30;
+let gemPadding = -15;
 
-    let charLeft = charRect.left + padding;
-    let charRight = charRect.right - padding;
-    let charTop = charRect.top + padding;
-    let charBottom = charRect.bottom - padding;
+let charLeft = charRect.left + padding;
+let charRight = charRect.right - padding;
+let charTop = charRect.top + padding;
+let charBottom = charRect.bottom - padding;
 
-    if(
-      charLeft < gemRect.right &&
-      charRight > gemRect.left &&
-      charTop < gemRect.bottom &&
-      charBottom > gemRect.top
-    ){
+// 🔥 이거 추가
+let gemLeft = gemRect.left + gemPadding;
+let gemRight = gemRect.right - gemPadding;
+let gemTop = gemRect.top + gemPadding;
+let gemBottom = gemRect.bottom - gemPadding;
+
+if(
+  charLeft < gemRight &&
+  charRight > gemLeft &&
+  charTop < gemBottom &&
+  charBottom > gemTop
+){
       score += gem.score;
       scoreText.innerText = score;
 
