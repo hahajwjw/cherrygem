@@ -15,9 +15,13 @@ body {
 }
 
 #game {
-  position:relative;
-  width:100vw;
-  height:100vh;
+  position: absolute;
+  top: 20%;            /* ← 화면 1/5 지점 */
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: 100vw;
+  height: 60vh;        /* ← 줄이기 */
 }
 
 #character {
