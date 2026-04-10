@@ -11,6 +11,7 @@ body {
   overflow:hidden;
   background:#ffffff;
   font-family:sans-serif;
+  touch-action: manipulation; /* ✅ 추가 */
 }
 
 #game {
@@ -107,22 +108,28 @@ let gemPool = [
   {type:5, score:100, count:1, size:20},
 ];
 
-// ✅ 시간 기반용
 let lastTime = 0;
 
 // 점프
 function jump(){
-  if(!isJumping){
-    velocity = -20;
-    isJumping = true;
-  }
+  if(isJumping) return; // ✅ 중복 방지
+  velocity = -20;
+  isJumping = true;
 }
 
+// 키보드
 document.addEventListener("keydown", e => {
   if(e.code === "Space") jump();
 });
 
-document.addEventListener("touchstart", jump);
+// 클릭 (PC + 일부 모바일)
+document.addEventListener("click", jump);
+
+// 터치 (핵심 수정)
+document.addEventListener("touchstart", function(e){
+  e.preventDefault(); // ✅ 스크롤 방지 (중요)
+  jump();
+}, { passive:false });
 
 let charY = 50;
 
@@ -132,7 +139,6 @@ function gameLoop(currentTime){
   let delta = (currentTime - lastTime) / 16.67;
   lastTime = currentTime;
 
-  // 물리 계산 (시간 기반)
   velocity += gravity * delta;
   charY -= velocity * delta;
 
@@ -150,7 +156,7 @@ function gameLoop(currentTime){
     let charRect = character.getBoundingClientRect();
     let gemRect = gem.el.getBoundingClientRect();
 
-    let padding = 30; // 난이도 ↑
+    let padding = 30;
 
     let charLeft = charRect.left + padding;
     let charRight = charRect.right - padding;
@@ -247,7 +253,6 @@ function endGame(){
   gameOverText.innerText = "게임 종료! 점수: " + score;
 }
 
-// 시작
 window.onload = () => {
   setTimeout(() => {
     spawnGem();
