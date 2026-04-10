@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cherry Jump Game</title>
+
+<style>
+body {
+  margin:0;
+  overflow:hidden;
+  background:#ffffff;
+  font-family:sans-serif;
+}
+
+#game {
+  position:relative;
+  width:100vw;
+  height:100vh;
+}
+
+#character {
+  position:absolute;
+  bottom:50px;
+  left:100px;
+  width:80px;
+}
+
+.gem {
+  position:absolute;
+}
+
+.pop {
+  position:absolute;
+  pointer-events:none;
+  z-index: 5;
+}
+
+.scorePopup {
+  position:absolute;
+  color:black;
+  font-weight:bold;
+  font-size:20px;
+  pointer-events:none;
+  z-index: 10;
+}
+
+#score {
+  position:absolute;
+  top:20px;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:30px;
+  color:black;
+}
+
+#timerBar {
+  position:absolute;
+  bottom:0;
+  left:0;
+  height:10px;
+  background:red;
+}
+
+#gameOver {
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%, -50%);
+  color:black;
+  font-size:40px;
+  display:none;
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+  <img id="character" src="cherry.png">
+  <div id="score">0</div>
+  <div id="timerBar"></div>
+  <div id="gameOver"></div>
+</div>
+
+<script>
+const character = document.getElementById("character");
+const game = document.getElementById("game");
+const scoreText = document.getElementById("score");
+const timerBar = document.getElementById("timerBar");
+const gameOverText = document.getElementById("gameOver");
+
+let score = 0;
+let isJumping = false;
+let velocity = 0;
+let gravity = 0.7;
+
+let gems = [];
+
+let time = 40;
+let gameRunning = true;
+
+let gemPool = [
+  {type:1, score:10, count:11, size:60},
+  {type:2, score:20, count:5, size:50},
+  {type:3, score:30, count:3, size:40},
+  {type:4, score:50, count:2, size:30},
+  {type:5, score:100, count:1, size:20},
+];
+
+// ✅ 시간 기반용
+let lastTime = 0;
+
+// 점프
+function jump(){
+  if(!isJumping){
+    velocity = -20;
+    isJumping = true;
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if(e.code === "Space") jump();
+});
+
+document.addEventListener("touchstart", jump);
+
+let charY = 50;
+
+function gameLoop(currentTime){
+  if(!gameRunning) return;
+
+  let delta = (currentTime - lastTime) / 16.67;
+  lastTime = currentTime;
+
+  // 물리 계산 (시간 기반)
+  velocity += gravity * delta;
+  charY -= velocity * delta;
+
+  if(charY <= 50){
+    charY = 50;
+    isJumping = false;
+  }
+
+  character.style.bottom = charY + "px";
+
+  gems.forEach((gem, index) => {
+    gem.x -= 5 * delta;
+    gem.el.style.left = gem.x + "px";
+
+    let charRect = character.getBoundingClientRect();
+    let gemRect = gem.el.getBoundingClientRect();
+
+    let padding = 30; // 난이도 ↑
+
+    let charLeft = charRect.left + padding;
+    let charRight = charRect.right - padding;
+    let charTop = charRect.top + padding;
+    let charBottom = charRect.bottom - padding;
+
+    if(
+      charLeft < gemRect.right &&
+      charRight > gemRect.left &&
+      charTop < gemRect.bottom &&
+      charBottom > gemRect.top
+    ){
+      score += gem.score;
+      scoreText.innerText = score;
+
+      let pop = document.createElement("img");
+      pop.src = "pop.png";
+      pop.className = "pop";
+      pop.style.width = "60px";
+      pop.style.left = gem.x + "px";
+      pop.style.bottom = gem.el.style.bottom;
+      pop.style.transform = "translateX(-50%)";
+      game.appendChild(pop);
+
+      let txt = document.createElement("div");
+      txt.className = "scorePopup";
+      txt.innerText = "+" + gem.score;
+      txt.style.left = gem.x + "px";
+      txt.style.bottom = gem.el.style.bottom;
+      txt.style.transform = "translateX(-50%)";
+      game.appendChild(txt);
+
+      setTimeout(()=>{
+        pop.remove();
+        txt.remove();
+      }, 500);
+
+      gem.el.remove();
+      gems.splice(index,1);
+    }
+
+    if(gem.x < -100){
+      gem.el.remove();
+      gems.splice(index,1);
+    }
+  });
+
+  requestAnimationFrame(gameLoop);
+}
+
+function spawnGem(){
+  if(!gameRunning) return;
+
+  let available = gemPool.filter(g => g.count > 0);
+  if(available.length === 0) return;
+
+  let pick = available[Math.floor(Math.random() * available.length)];
+  pick.count--;
+
+  let gem = document.createElement("img");
+  gem.src = `gem${pick.type}.png`;
+  gem.className = "gem";
+
+  gem.style.width = pick.size + "px";
+  gem.style.bottom = (Math.random() * 150 + 200) + "px";
+  gem.style.left = window.innerWidth + "px";
+
+  game.appendChild(gem);
+
+  gems.push({
+    el: gem,
+    x: window.innerWidth,
+    score: pick.score
+  });
+
+  setTimeout(spawnGem, Math.random()*2000 + 1500);
+}
+
+function startTimer(){
+  let interval = setInterval(()=>{
+    time--;
+    timerBar.style.width = (time/40 * 100) + "%";
+
+    if(time <= 0){
+      clearInterval(interval);
+      endGame();
+    }
+  },1000);
+}
+
+function endGame(){
+  gameRunning = false;
+  gameOverText.style.display = "block";
+  gameOverText.innerText = "게임 종료! 점수: " + score;
+}
+
+// 시작
+window.onload = () => {
+  setTimeout(() => {
+    spawnGem();
+  }, 1500);
+
+  startTimer();
+  requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
