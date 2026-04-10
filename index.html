@@ -127,14 +127,13 @@ document.addEventListener("keydown", e => {
 });
 
 // 클릭 (PC + 일부 모바일)
-document.addEventListener("click", jump);
+game.addEventListener("click", jump);
 
 // 터치 (핵심 수정)
-document.addEventListener("touchstart", function(e){
-  e.preventDefault(); // ✅ 스크롤 방지 (중요)
+game.addEventListener("touchstart", function(e){
+  e.preventDefault();
   jump();
 }, { passive:false });
-
 let charY = 50;
 
 function gameLoop(currentTime){
